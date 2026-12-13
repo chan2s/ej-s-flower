@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Chrome browser profiles
+.chrome-desktop/
+.chrome-mobile/
+
+# Local browser data
+.chrome*/

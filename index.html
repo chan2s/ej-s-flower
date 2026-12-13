@@ -5,17 +5,120 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lily Point-Lines</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  :root{color-scheme:dark;--pot-width:clamp(10rem,16vw,19rem);--pot-bottom:clamp(12px,2.2dvh,24px)}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#050504}
+  body{position:relative;isolation:isolate}
+  .atmosphere{position:fixed;inset:0;z-index:-2;overflow:hidden;background:
+    url("botanical-atmosphere.svg") center/cover no-repeat,
+    radial-gradient(ellipse 47% 70% at 1% 0%,rgba(247,187,105,.46),rgba(177,112,57,.19) 34%,transparent 76%),
+    radial-gradient(ellipse 70% 48% at 52% 43%,rgba(36,28,20,.28),transparent 74%),
+    linear-gradient(112deg,#17130f 0%,#080807 36%,#030303 100%)}
+  .atmosphere::before{content:"";position:absolute;inset:-8%;opacity:.35;filter:blur(17px);background:
+    radial-gradient(ellipse 3% 23% at 7% 19%,rgba(17,23,15,.95),transparent 65%),
+    radial-gradient(ellipse 4% 26% at 15% 31%,rgba(19,24,16,.9),transparent 66%),
+    radial-gradient(ellipse 3% 28% at 0% 48%,rgba(13,19,12,.94),transparent 65%),
+    radial-gradient(ellipse 5% 27% at 96% 27%,rgba(18,23,15,.86),transparent 67%),
+    radial-gradient(ellipse 4% 26% at 89% 42%,rgba(15,20,13,.9),transparent 68%),
+    radial-gradient(ellipse 6% 22% at 100% 62%,rgba(20,25,17,.8),transparent 67%)}
+  .atmosphere::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-2%;height:24%;background:
+    linear-gradient(180deg,transparent,rgba(9,8,7,.72) 19%,rgba(3,3,3,.92)),
+    repeating-linear-gradient(172deg,transparent 0 56px,rgba(189,151,105,.045) 57px,transparent 60px),
+    linear-gradient(90deg,rgba(205,169,119,.12),transparent 32%,rgba(206,171,126,.1) 70%,transparent);
+    transform:perspective(520px) rotateX(2deg);box-shadow:0 -24px 60px rgba(211,157,88,.09)}
+  #ripple-bg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none;opacity:.68}
+  .dust{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.2;background-image:
+    radial-gradient(circle,rgba(255,218,157,.7) 0 1px,transparent 1.5px),
+    radial-gradient(circle,rgba(255,202,130,.48) 0 .8px,transparent 1.4px),
+    radial-gradient(circle,rgba(255,231,181,.36) 0 .7px,transparent 1.3px);
+    background-size:137px 173px,211px 241px,307px 283px;background-position:12px 31px,73px 95px,122px 7px;
+    animation:dust-drift 26s linear infinite}
+  @keyframes dust-drift{to{background-position:80px -110px,3px -60px,200px -145px}}
+  .petals{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+  .petal{position:absolute;width:clamp(9px,1vw,17px);height:clamp(16px,1.7vw,29px);border-radius:90% 8% 90% 12%;
+    background:linear-gradient(145deg,#ff6976 0%,#c80835 52%,#650519 100%);opacity:.62;filter:drop-shadow(0 2px 8px rgba(170,8,43,.3));
+    transform:rotate(32deg);animation:petal-drift 19s ease-in-out infinite alternate}
+  .petal:nth-child(1){left:13%;top:28%;animation-delay:-8s;animation-duration:24s}
+  .petal:nth-child(2){left:79%;top:18%;transform:scale(.72) rotate(75deg);animation-delay:-14s;animation-duration:22s}
+  .petal:nth-child(3){left:87%;top:62%;transform:scale(.8) rotate(14deg);animation-delay:-4s;animation-duration:27s}
+  .petal:nth-child(4){left:23%;top:76%;transform:scale(.56) rotate(65deg);animation-delay:-17s;animation-duration:25s}
+  @keyframes petal-drift{0%{translate:0 -12px;rotate:-12deg}100%{translate:28px 36px;rotate:24deg}}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:3;pointer-events:none}
+  .pot{position:fixed;left:50%;bottom:var(--pot-bottom);width:var(--pot-width);height:auto;transform:translateX(-50%);overflow:visible;pointer-events:none}
+  .pot-back{z-index:2}.pot-front{z-index:4;filter:drop-shadow(0 15px 22px rgba(0,0,0,.55))}
+  .floor-glow{position:fixed;z-index:1;left:50%;bottom:-1vh;width:clamp(22rem,55vw,58rem);height:16vh;transform:translateX(-50%);pointer-events:none;border-radius:50%;background:radial-gradient(ellipse,rgba(180,120,67,.18),rgba(80,57,37,.08) 38%,transparent 72%);filter:blur(10px)}
+  .floor-reflection{position:fixed;z-index:1;left:50%;bottom:1.5vh;width:calc(var(--pot-width)*1.35);height:12vh;transform:translateX(-50%);pointer-events:none;opacity:.13;filter:blur(12px);background:radial-gradient(ellipse at 50% 0%,rgba(201,178,142,.34),rgba(131,108,79,.12) 38%,transparent 76%)}
+  @media(max-width:900px) and (orientation:portrait){.atmosphere{background:url("botanical-atmosphere-mobile.svg") center/cover no-repeat,radial-gradient(ellipse 72% 42% at 0% 4%,rgba(247,187,105,.38),rgba(177,112,57,.14) 35%,transparent 78%),linear-gradient(150deg,#15120e 0%,#070706 46%,#030303 100%)}.atmosphere::before{opacity:.16;filter:blur(14px)}#ripple-bg{opacity:.48}}
+  @media(max-width:700px) and (orientation:portrait){:root{--pot-width:clamp(7rem,35vw,9rem);--pot-height:calc(var(--pot-width)*1.03);--pot-bottom:clamp(16px,calc(75svh - 135vw + 20px),128px)}
+    .atmosphere{background:url("botanical-atmosphere-mobile.svg") center/cover no-repeat,radial-gradient(ellipse 72% 42% at 0% 4%,rgba(247,187,105,.38),rgba(177,112,57,.14) 35%,transparent 78%),linear-gradient(150deg,#15120e 0%,#070706 46%,#030303 100%)}
+    .atmosphere::before{opacity:.16;filter:blur(14px)}.atmosphere::after{height:17%}#ripple-bg{opacity:.48}
+    .dust{opacity:.17;background-size:257px 293px,331px 367px,419px 389px}
+    .pot{height:var(--pot-height)}
+    .floor-reflection{bottom:1svh;height:7svh;opacity:.1}.floor-glow{height:10svh;width:94vw}
+    .petal{opacity:.4}.petal:nth-child(1){left:7%;top:31%}.petal:nth-child(2),.petal:nth-child(4){display:none}.petal:nth-child(3){left:88%;top:66%}
+  }
+  @media(max-width:900px) and (orientation:landscape){:root{--pot-width:clamp(6.5rem,18vw,9rem);--pot-bottom:clamp(8px,2svh,14px)}.atmosphere::before{opacity:.14}.atmosphere::after{height:20%}.floor-reflection{height:8svh}.petal:nth-child(3){display:none}}
+  @media(prefers-reduced-motion:reduce){.dust,.petal{animation:none!important}#ripple-bg{display:none}}
 </style>
 </head>
 <body>
+<div class="atmosphere" aria-hidden="true"></div>
+<div class="dust" aria-hidden="true"></div>
+<div class="petals" aria-hidden="true"><i class="petal"></i><i class="petal"></i><i class="petal"></i><i class="petal"></i></div>
+<div class="floor-glow" aria-hidden="true"></div><div class="floor-reflection" aria-hidden="true"></div>
+<canvas id="ripple-bg" aria-hidden="true"></canvas>
+<script>
+(()=>{
+  const canvas=document.getElementById('ripple-bg'), gl=canvas.getContext('webgl',{alpha:true,antialias:false,powerPreference:'low-power'});
+  if(!gl)return;
+  const vertex='attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  const fragment='precision mediump float; varying vec2 uv; uniform sampler2D tex; uniform vec2 res, mouse; uniform float time, active, strength, texAspect; void main(){vec2 q=uv; vec2 d=(uv-mouse)*vec2(res.x/res.y,1.); float r=length(d); float wave=sin(r*38.-time*2.4); float ring=exp(-r*5.2)*wave*active; vec2 tangent=normalize(vec2(-d.y,d.x)+vec2(.0001)); q+=tangent*ring*strength*.022; q+=normalize(d+vec2(.0001))*ring*strength*.01; float aspect=res.x/res.y; vec2 sampleUv=q; if(aspect<texAspect){float span=aspect/texAspect; float focus=texAspect>1.0?.2:.38; sampleUv.x=focus+(q.x-.5)*span;}else if(aspect>texAspect){float span=texAspect/aspect; sampleUv.y=.5+(q.y-.5)*span;} gl_FragColor=texture2D(tex,clamp(sampleUv,vec2(.001),vec2(.999)));}';
+  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw new Error('Ripple shader compilation failed');}return s;}
+  const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);gl.useProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){canvas.hidden=true;return;}
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  let mobilePortrait=innerWidth<900&&innerHeight>innerWidth;
+  const image=new Image();image.src=mobilePortrait?'botanical-atmosphere-mobile.svg':'botanical-atmosphere.svg';image.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.uniform1f(u.texAspect,image.naturalWidth/image.naturalHeight);render(performance.now());};
+  const u={res:gl.getUniformLocation(program,'res'),mouse:gl.getUniformLocation(program,'mouse'),time:gl.getUniformLocation(program,'time'),active:gl.getUniformLocation(program,'active'),strength:gl.getUniformLocation(program,'strength'),texAspect:gl.getUniformLocation(program,'texAspect')};
+  let w=0,h=0,dpr=1,mx=.5,my=.5,energy=0,start=performance.now(),raf=0;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  function resize(){dpr=Math.min(devicePixelRatio||1,innerWidth<800||innerHeight<600?1:1.25);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u.res,w,h);const nextMobile=innerWidth<900&&innerHeight>innerWidth;if(nextMobile!==mobilePortrait){mobilePortrait=nextMobile;image.src=mobilePortrait?'botanical-atmosphere-mobile.svg':'botanical-atmosphere.svg';}}
+  function move(e){mx=e.clientX/w;my=1-e.clientY/h;energy=1;if(!raf&&!reduce.matches)raf=requestAnimationFrame(render);}
+  function render(now){raf=0;gl.uniform1f(u.time,(now-start)/1000);gl.uniform2f(u.mouse,mx,my);gl.uniform1f(u.active,reduce.matches?0:energy);gl.uniform1f(u.strength,innerWidth<800?.13:.17);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);energy*=.93;if(!reduce.matches&&energy>.008)raf=requestAnimationFrame(render);}
+  addEventListener('resize',resize,{passive:true});addEventListener('pointermove',move,{passive:true});reduce.addEventListener?.('change',()=>{cancelAnimationFrame(raf);render(performance.now());});resize();render(start);
+  addEventListener('pagehide',()=>{cancelAnimationFrame(raf);gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();},{once:true});
+})();
+</script>
+<svg class="pot pot-back" viewBox="0 0 300 220" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lip-back" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eee1ca"/><stop offset=".35" stop-color="#bdb09a"/><stop offset="1" stop-color="#756d61"/></linearGradient>
+    <radialGradient id="inside" cx="48%" cy="27%" r="78%"><stop stop-color="#393329"/><stop offset=".72" stop-color="#161512"/><stop offset="1" stop-color="#080807"/></radialGradient>
+  </defs>
+  <ellipse cx="150" cy="39" rx="117" ry="20" fill="#201d18" stroke="#d5c8b1" stroke-width="5"/>
+  <ellipse cx="150" cy="39" rx="103" ry="14" fill="url(#inside)"/>
+  <path d="M33 36Q150 15 267 36L264 48Q150 30 36 48Z" fill="url(#lip-back)"/>
+</svg>
+<svg class="pot pot-front" viewBox="0 0 300 220" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="stone" cx="24%" cy="16%" r="92%"><stop stop-color="#e8ddc9"/><stop offset=".22" stop-color="#c9beaa"/><stop offset=".52" stop-color="#938d80"/><stop offset=".8" stop-color="#b0a692"/><stop offset="1" stop-color="#575650"/></radialGradient>
+    <linearGradient id="glaze" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff5e4" stop-opacity=".55"/><stop offset=".2" stop-color="#fff" stop-opacity=".08"/><stop offset=".55" stop-color="#25221e" stop-opacity=".12"/><stop offset=".85" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#332f29" stop-opacity=".2"/></linearGradient>
+    <filter id="ceramic" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="18" result="noise"/><feColorMatrix in="noise" values=".42 0 0 0 .3 .42 0 0 0 .29 .42 0 0 0 .27 0 0 0 .3 0" result="grain"/><feBlend in="SourceGraphic" in2="grain" mode="soft-light"/></filter>
+    <clipPath id="bodyClip"><path d="M36 45Q151 60 264 44Q269 87 259 124Q251 178 217 197Q195 209 151 210Q104 209 82 195Q48 176 40 122Q31 83 36 45Z"/></clipPath>
+  </defs>
+  <path d="M36 45Q151 60 264 44Q269 87 259 124Q251 178 217 197Q195 209 151 210Q104 209 82 195Q48 176 40 122Q31 83 36 45Z" fill="url(#stone)" stroke="#ded2be" stroke-opacity=".45" stroke-width="2"/>
+  <path d="M36 45Q151 60 264 44Q269 87 259 124Q251 178 217 197Q195 209 151 210Q104 209 82 195Q48 176 40 122Q31 83 36 45Z" fill="url(#glaze)" opacity=".8"/>
+  <g clip-path="url(#bodyClip)" opacity=".42" filter="url(#ceramic)"><rect x="30" y="40" width="240" height="175" fill="#b5a78e"/></g>
+  <path d="M48 70Q47 124 67 160M249 76Q251 119 233 159" fill="none" stroke="#f5e7ce" stroke-opacity=".12" stroke-width="3"/>
+  <ellipse cx="151" cy="207" rx="63" ry="4" fill="#33312c" opacity=".54"/>
+</svg>
 <canvas id="gl"></canvas>
 <script>
 
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
-const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const gl = cv.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: true });
 
 let _s = 20261110;
 function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
@@ -26,8 +129,10 @@ const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a
 const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const LIGHT = norm([-0.35, 0.55, 0.78]);
+const DETAIL = innerWidth < 700 ? 0.62 : innerWidth < 900 ? 0.78 : 1;
+const keepPoint = i => i % 100 < DETAIL * 100;
 
-const PTS = [], HAIR = [], CONN = [];
+const PTS = [], HAIR = [];
 const surfSamples = [];               
 function put(arr, p, c, v, seed, flag) { arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag); }
 
@@ -117,7 +222,7 @@ function addPetal(fr, o, mode, nPts, nHair) {
     let sh = (0.36 + 0.8 * diff) * (0.55 + 0.45 * smooth(0, 0.3, u)) * (0.84 + 0.3 * rand());
     if (rand() < 0.04) sh *= 1.5;                     // sparkle grains
     c = [Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh)];
-    put(PTS, W, c, [0, 0, 0], rand(), 0);
+    const seed = rand(); if (keepPoint(i)) put(PTS, W, c, [0, 0, 0], seed, 0);
     if (i % 14 === 0) surfSamples.push(W);
   }
   for (let i = 0; i < nHair; i++) {
@@ -130,7 +235,7 @@ function addPetal(fr, o, mode, nPts, nHair) {
     const base = mode === 'leaf' ? [0.45, 0.6, 0.3] : mode === 'wilt' ? [0.95, 0.88, 0.6] : [0.97, 0.8, 0.86];
     const tip = mode === 'leaf' ? [0.7, 0.8, 0.55] : [1, 0.95, 0.96];
     const seed = rand();
-    put(HAIR, W, base, V, seed, 0); put(HAIR, W, tip, V, seed, 1);
+    if (keepPoint(i)) { put(HAIR, W, base, V, seed, 0); put(HAIR, W, tip, V, seed, 1); }
   }
 }
 
@@ -156,7 +261,8 @@ function addStamens(fr, L) {
       const t = rand(), p = at(t), j = 0.007 * L;
       const c = pist ? [0.72, 0.8, 0.42] : mix3([0.80, 0.86, 0.36], [0.97, 0.80, 0.2], t);
       const sh = rnd(0.7, 1.15);
-      put(PTS, fr.pt([p[0] + rnd(-j, j), p[1] + rnd(-j, j), p[2] + rnd(-j, j)]), c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+      const point = fr.pt([p[0] + rnd(-j, j), p[1] + rnd(-j, j), p[2] + rnd(-j, j)]), seed = rand();
+      if (keepPoint(k)) put(PTS, point, c.map(x => Math.min(1, x * sh)), [0, 0, 0], seed, 0);
     }
     const tip = at(1), t0 = at(0.96), ax = norm([tip[0] - t0[0], tip[1] - t0[1], tip[2] - t0[2]]);
     const side = norm(cross(ax, [ca, sa, 0.3]));
@@ -165,7 +271,7 @@ function addStamens(fr, L) {
       const along = pist ? ax : side, o2 = cross(along, pist ? side : ax), hl = (pist ? 0.02 : 0.075) * L;
       const p = [0, 1, 2].map(q => tip[q] + along[q] * s * hl + (o2[q] * Math.cos(th) + (pist ? side[q] : ax[q]) * Math.sin(th)) * rr);
       const c = pist ? [0.45, 0.5, 0.22] : mix3([0.55, 0.2, 0.05], [0.9, 0.5, 0.15], rand());
-      put(PTS, fr.pt(p), c, [0, 0, 0], rand(), 0);
+      const seed = rand(); if (keepPoint(k)) put(PTS, fr.pt(p), c, [0, 0, 0], seed, 0);
     }
   }
 }
@@ -195,11 +301,11 @@ function addBud(center, axis, L) {
     let c = mix3([0.28, 0.46, 0.14], [0.88, 0.84, 0.3], smooth(0.05, 0.55, s));
     if (rib < -0.75) c = mix3(c, [0.3, 0.4, 0.1], 0.6);
     const sh = (0.3 + 0.8 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2])) * rnd(0.85, 1.15);
-    put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    const seed = rand(); if (keepPoint(i)) put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], seed, 0);
     if (i % 14 === 0) surfSamples.push(p);
     if (i % 22 === 0) {
       const d = fr.dir(norm([Math.cos(th) + rnd(-.4, .4), Math.sin(th) + rnd(-.4, .4), rnd(-.3, .5)])).map(x => x * L * rnd(0.02, 0.05));
-      const seed = rand(); put(HAIR, p, [0.9, 0.88, 0.5], d, seed, 0); put(HAIR, p, [1, 1, 0.85], d, seed, 1);
+      const seed = rand(); if (keepPoint(i)) { put(HAIR, p, [0.9, 0.88, 0.5], d, seed, 0); put(HAIR, p, [1, 1, 0.85], d, seed, 1); }
     }
   }
 }
@@ -211,7 +317,7 @@ function addStem(a, ctrl, b, rad) {
     const n = [Math.cos(th), 0, Math.sin(th)];
     const p = [c[0] + n[0] * rad, c[1], c[2] + n[2] * rad];
     const sh = (0.25 + 0.75 * Math.max(0, n[0] * LIGHT[0] + Math.abs(n[2]) * LIGHT[2])) * rnd(0.8, 1.15);
-    put(PTS, p, [0.22 * sh, 0.42 * sh, 0.13 * sh], [0, 0, 0], rand(), 0);
+    const seed = rand(); if (keepPoint(i)) put(PTS, p, [0.22 * sh, 0.42 * sh, 0.13 * sh], [0, 0, 0], seed, 0);
     if (i % 40 === 0) surfSamples.push(p);
   }
 }
@@ -238,26 +344,12 @@ function buildScene() {
   addLily(wilt.c, wilt.a, wilt.L, { wilt: true, n: 9000 });
   for (const f of F) addLily(f.c, f.a, f.L);
 
-  const bins = new Map(), bh = 0.022;
-  surfSamples.forEach((p, i) => { const k = Math.floor(p[1] / bh); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); });
-  let made = 0, guard = 0;
-  while (made < 6000 && guard++ < 200000) {
-    const a = surfSamples[rand() * surfSamples.length | 0];
-    const row = bins.get(Math.floor(a[1] / bh) + (rand() * 3 | 0) - 1); if (!row) continue;
-    const b = surfSamples[row[rand() * row.length | 0]], dx = Math.abs(a[0] - b[0]);
-    if (dx < 0.25 || dx > 1.3) continue;
-    const z = Math.min(a[2], b[2]) - rnd(0.2, 0.5), g = rnd(0.3, 0.9);
-    const col = [g, g * 0.95, g * 0.93];
-    put(CONN, [a[0], a[1], z], col, [0, 0, 0], rand(), 0);
-    put(CONN, [b[0], b[1], z], col, [0, 0, 0], rand(), 0);
-    made++;
-  }
 }
 buildScene();
 
 const VS = `
 attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
-uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair;
+uniform mat3 uR; uniform float uT, uF, uOriginY, uAsp, uPs, uAlpha, uBias, uHair;
 varying vec4 vC;
 vec3 flow(vec3 p, float t){
   return vec3(
@@ -276,7 +368,7 @@ void main(){
   p += tip * hv;
   vec3 q = uR * p;
   float w = 6.0 - q.z;
-  gl_Position = vec4(q.x*uF/uAsp, (q.y + 0.22)*uF, (-q.z*0.15 - uBias)*w, w);
+  gl_Position = vec4(q.x*uF/uAsp, (q.y + uOriginY)*uF, (-q.z*0.15 - uBias)*w, w);
   gl_PointSize = uPs * 6.0 / w;
   vC = vec4(aCol, uAlpha * (1.0 - 0.45*tip));
 }`;
@@ -286,10 +378,11 @@ const prog = gl.createProgram();
 gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
 gl.linkProgram(prog); gl.useProgram(prog);
 const loc = {}; for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
-const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) U[n] = gl.getUniformLocation(prog, n);
+const U = {}; for (const n of ['uR', 'uT', 'uF', 'uOriginY', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) U[n] = gl.getUniformLocation(prog, n);
 
 function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 11 }; }
-const B = { pts: buf(PTS), hair: buf(HAIR), conn: buf(CONN) };
+const B = { pts: buf(PTS), hair: buf(HAIR) };
+const potFront = document.querySelector('.pot-front');
 function bind(o) {
   gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const S = 44;
   gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
@@ -298,21 +391,27 @@ function bind(o) {
   gl.enableVertexAttribArray(loc.aSF); gl.vertexAttribPointer(loc.aSF, 2, gl.FLOAT, false, S, 36);
 }
 
-let W, H, DPR;
+let W, H, DPR, potAnchorY = 0;
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, innerWidth < 800 || innerHeight < 600 ? 1 : 1.5);
   W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR;
   gl.viewport(0, 0, cv.width, cv.height);
+  const opening = potFront.getBoundingClientRect(); potAnchorY = opening.top + opening.height * (40 / 220);
 }
 addEventListener('resize', resize); resize();
 
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
 let paused = false, t = 0, last = performance.now();
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let flowerFrame = 0, flowerLastFrame = 0;
 addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
 
 function frameLoop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
+  if (document.hidden) { flowerFrame = 0; return; }
+  if (innerWidth < 800 && now - flowerLastFrame < 32) { flowerFrame = requestAnimationFrame(frameLoop); return; }
+  flowerLastFrame = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused && !reducedMotion.matches) t += dt;
   mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
   const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.28, ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
@@ -320,11 +419,18 @@ function frameLoop(now) {
   const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
   const asp = cv.width / cv.height;
   gl.depthMask(true);   // must be on, or the depth buffer is never cleared
-  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.uniformMatrix3fv(U.uR, false, R);
   gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp);
-  gl.uniform1f(U.uF, Math.min(6 / 2.0, 6 * asp / 1.8));
+  const compactLandscape = asp > 1.15 && innerHeight < 500 && innerWidth < 1000;
+  const fitScale = asp < 0.82 ? 0.77 : compactLandscape ? 0.58 : 0.68;
+  const flowerScale = Math.min(6 / 2.0, 6 * asp / 1.8) * fitScale;
+  const rootScreenY = potAnchorY;
+  const rootModelY = R[1] * 0.12 + R[4] * -2.5 + R[7] * -0.35;
+  const rootModelZ = R[2] * 0.12 + R[5] * -2.5 + R[8] * -0.35;
+  gl.uniform1f(U.uF, flowerScale);
+  gl.uniform1f(U.uOriginY, ((1 - 2 * rootScreenY / H) * (6 - rootModelZ) / flowerScale) - rootModelY);
   gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5));
   gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
 
@@ -333,13 +439,14 @@ function frameLoop(now) {
   bind(B.pts); gl.drawArrays(gl.POINTS, 0, B.pts.n);
 
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  gl.uniform1f(U.uAlpha, 0.2);
-  bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n);
   gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
   bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n);
-  requestAnimationFrame(frameLoop);
+  if (!reducedMotion.matches) flowerFrame = requestAnimationFrame(frameLoop);
 }
-requestAnimationFrame(frameLoop);
+flowerFrame = requestAnimationFrame(frameLoop);
+reducedMotion.addEventListener?.('change', () => { if (!reducedMotion.matches && !flowerFrame) flowerFrame = requestAnimationFrame(frameLoop); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(flowerFrame); else if (!reducedMotion.matches && !flowerFrame) flowerFrame = requestAnimationFrame(frameLoop); });
+addEventListener('pagehide', () => { cancelAnimationFrame(flowerFrame); gl.deleteBuffer(B.pts.b); gl.deleteBuffer(B.hair.b); gl.deleteProgram(prog); gl.getExtension('WEBGL_lose_context')?.loseContext(); }, { once: true });
 </script>
 </body>
 </html>

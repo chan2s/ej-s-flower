@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024" viewBox="0 0 768 1024">
+  <defs>
+    <linearGradient id="night" x2=".8" y2="1"><stop stop-color="#1b1712"/><stop offset=".34" stop-color="#0b0a09"/><stop offset=".78" stop-color="#050505"/><stop offset="1" stop-color="#020202"/></linearGradient>
+    <radialGradient id="gold" gradientUnits="userSpaceOnUse" cx="14" cy="12" r="790"><stop stop-color="#dba45f" stop-opacity=".63"/><stop offset=".38" stop-color="#8e6034" stop-opacity=".24"/><stop offset="1" stop-color="#100d09" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#dca760" stop-opacity=".2"/><stop offset=".62" stop-color="#92643c" stop-opacity=".04"/><stop offset="1" stop-color="#070605" stop-opacity="0"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#070706"/><stop offset=".2" stop-color="#17130f"/><stop offset=".54" stop-color="#090807"/><stop offset="1" stop-color="#020202"/></linearGradient>
+    <filter id="marble"><feTurbulence type="fractalNoise" baseFrequency=".009 .075" numOctaves="2" seed="12"/><feColorMatrix values=".2 0 0 0 .08 .2 0 0 0 .065 .2 0 0 0 .05 0 0 0 .16 0"/><feBlend in="SourceGraphic" mode="screen"/></filter>
+    <g id="sprig" fill="#10170f" stroke="#29301d" stroke-width="2.5">
+      <path d="M0 650Q28 430 88 115M16 520Q-35 462-41 398Q8 428 27 490M30 442Q83 382 91 318Q48 344 29 405M49 342Q6 291 0 230Q43 264 59 315M69 234Q112 183 118 122Q80 159 63 206"/>
+      <path d="M14 502Q-10 448-41 398M29 412Q62 355 91 318M48 308Q18 266 0 230M63 218Q100 174 118 122" fill="none" stroke="#3a402b" stroke-width="1.5"/>
+    </g>
+  </defs>
+  <rect width="768" height="1024" fill="url(#night)"/>
+  <rect width="768" height="790" fill="url(#gold)"/>
+  <path d="M0 0H280L560 680H0Z" fill="url(#ray)" opacity=".28"/>
+  <g opacity=".27"><use href="#sprig" transform="translate(-48 48) scale(.65)"/><use href="#sprig" transform="translate(818 110) scale(-.58 .72)"/></g>
+  <path d="M0 770Q190 748 380 770T768 758V1024H0Z" fill="url(#floor)"/>
+  <path d="M0 792Q200 770 390 794T768 782V1024H0Z" fill="#0a0908" opacity=".82" filter="url(#marble)"/>
+  <path d="M0 784Q194 762 386 785T768 774" fill="none" stroke="#c79a63" stroke-opacity=".16" stroke-width="2"/>
+  <path d="M0 862Q200 838 400 863T768 850M0 938Q200 917 400 940T768 923" fill="none" stroke="#a98257" stroke-opacity=".055" stroke-width="2"/>
+</svg>
